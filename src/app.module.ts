@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { McpModule } from './mcp/mcp.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ConfigModule } from '@nestjs/config';
+import { AgentModule } from './agent/agent.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ConfigModule } from '@nestjs/config';
     }),
     McpModule,
     PrismaModule,
+    AgentModule,
   ],
   controllers: [AppController],
   providers: [AppService],
