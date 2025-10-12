@@ -38,7 +38,8 @@ export class McpController {
             'Invalid JSON-RPC request: expected {"jsonrpc": "2.0", "method": "..."}',
         });
       }
-
+      console.log('[MCP] Incoming request:', req.body);
+      console.log('[MCP] Incoming request22:', body);
       await transport.handleRequest(req, res, body);
     } catch (error) {
       console.error('[MCP] Error in handleRequest:', error);

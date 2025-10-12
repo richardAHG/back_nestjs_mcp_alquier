@@ -42,6 +42,7 @@ export class McpServerService implements OnModuleInit {
     });
 
     this.prepareTool();
+    this.preparaToolDB();
     this.prepareResoruce();
   }
 
@@ -61,6 +62,80 @@ export class McpServerService implements OnModuleInit {
           content: [{ type: 'text', text: JSON.stringify(output) }],
           structuredContent: output,
         };
+      },
+    );
+  }
+
+  preparaToolDB() {
+    this.logger.log('🛠️ Registrando tools...');
+
+    // Tool 1: Buscar productos
+    this.server.registerTool(
+      'search_equipos',
+      {
+        title: 'Search Equipos',
+        description: 'Busca equipos en la base de datos',
+        inputSchema: {
+          query: z.string().optional().describe('Término de búsqueda'),
+          maxPrice: z.number().optional().describe('Precio máximo por día'),
+        },
+        outputSchema: {
+          equipos: z.array(z.any()),
+          count: z.number(),
+        },
+      },
+      async (input: { query?: string; maxPrice?: number }) => {
+        try {
+          const dato = { ...input };
+          console.log('Input recibido en search_equipos:', dato);
+          this.logger.log(`🔍 Buscando equipos: ${dato}`);
+
+          const result = await this.mcpTools.findAll({
+            query: input.query,
+            maxPrice: input.maxPrice,
+          });
+
+          // ⭐ Retornar con tipado correcto
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: JSON.stringify(result, (key, value) => {
+                  // Convertir Decimal de Prisma a número
+                  if (
+                    value &&
+                    typeof value === 'object' &&
+                    value.constructor.name === 'Decimal'
+                  ) {
+                    return parseFloat(value.toString());
+                  }
+                  return value;
+                }),
+              },
+            ],
+            structuredContent: {
+              equipos: result.map((e: any) => ({
+                ...e,
+                precio_dia:
+                  e.precio_dia instanceof Object
+                    ? parseFloat(e.precio_dia.toString())
+                    : e.precio_dia,
+              })),
+              count: result.length,
+            },
+          };
+        } catch (error) {
+          this.logger.error('Error en search_equipos:', error);
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: `Error: ${error.message}`,
+              },
+            ],
+            isError: true,
+          };
+        }
       },
     );
   }

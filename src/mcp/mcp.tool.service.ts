@@ -24,8 +24,15 @@ export class McpToolService {
     return await this._prismaService.equipo.findMany();
   }
 
-  async findAll() {
-    return await this._prismaService.equipo.findMany();
+  async findAll(data: any) {
+    const { query, maxPrice } = data;
+    return await this._prismaService.equipo.findMany({
+      where: {
+        nombre: { contains: query || '' },
+        // categoria_id: { contains: category || '' },
+        precio_dia: { lte: maxPrice || undefined },
+      },
+    });
   }
 
   async findOne(args: z.infer<typeof this.getProductByIdSchema>) {
