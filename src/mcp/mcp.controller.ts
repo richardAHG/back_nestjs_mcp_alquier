@@ -1,17 +1,5 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Controller, Post, Body, Req, Res } from '@nestjs/common';
 import { McpToolService } from './mcp.tool.service';
-import { CreateMcpDto } from './dto/create-mcp.dto';
-import { UpdateMcpDto } from './dto/update-mcp.dto';
 import { ConfigService } from '@nestjs/config';
 import { McpServerService } from './mcp.server.service';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -27,20 +15,10 @@ export class McpController {
     console.log('MCP Service URL:', this._config.get('DATABASE_URL'));
   }
 
-  @Post()
-  create(@Body() createMcpDto: CreateMcpDto) {
-    return this.mcpService.create(createMcpDto);
-  }
-
-  @Get()
-  findAll() {
-    return this.mcpService.findAll();
-  }
-
-  @Get('test')
-  async findTest(@Req() req: Request, @Res() res: Response) {
+  @Post('connect-mcp')
+  async findTest(@Body() body: any, @Req() req: Request, @Res() res: Response) {
     //TODO: para probar desde postman, se debe agregar en los headers este valor
-    // Accept": text/event-stream
+    // Accept": application/json, text/event-stream
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -52,22 +30,21 @@ export class McpController {
 
     const server = this.mcpSeverService.getServer();
     await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
-    return 'response test';
-  }
+    try {
+      // 🚨 Aseguramos que el body sea un JSON válido con jsonrpc 2.0
+      if (!req.body || !req.body.jsonrpc) {
+        return res.status(400).json({
+          error:
+            'Invalid JSON-RPC request: expected {"jsonrpc": "2.0", "method": "..."}',
+        });
+      }
 
-  @Get(':id')
-  findOne(@Param('id') id: number) {
-    return this.mcpService.findOne({ equipoId: id });
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateMcpDto: UpdateMcpDto) {
-    return this.mcpService.update(+id, updateMcpDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.mcpService.remove(+id);
+      await transport.handleRequest(req, res, body);
+    } catch (error) {
+      console.error('[MCP] Error in handleRequest:', error);
+      if (!res.headersSent) {
+        res.status(500).json({ error: error.message });
+      }
+    }
   }
 }

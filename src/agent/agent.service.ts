@@ -1,10 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { Agent, run, setDefaultOpenAIKey, tool } from '@openai/agents';
+import {
+  Agent,
+  MCPServerStreamableHttp,
+  run,
+  setDefaultOpenAIKey,
+  tool,
+  
+} from '@openai/agents';
 import z from 'zod';
 
 @Injectable()
 export class AgentService {
+  private mcpServerCustom: MCPServerStreamableHttp;
   async config(promptRequest: string) {
+    // 2️⃣ Configura conexión HTTP con tu MCP Server
+    this.mcpServerCustom = new MCPServerStreamableHttp({
+      name: 'product-mcp-client',
+      url: 'http://localhost:3000/mcp/connect-mcp', // Asegúrate de que esta URL sea correcta
+    });
+
+    // 3️⃣ Conecta al servidor MCP
+    await this.mcpServerCustom.connect();
+
     setDefaultOpenAIKey(process.env.OPENAI_API_KEY || '');
     const agent = new Agent({
       name: 'Asistente Matematico',
@@ -14,6 +31,7 @@ export class AgentService {
       `,
       model: process.env.OPENAI_API_MODEL,
       tools: this.prepareToolAgent(),
+      mcpServers: [this.mcpServerCustom],
     });
 
     const result = await run(agent, promptRequest);

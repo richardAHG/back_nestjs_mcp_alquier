@@ -31,22 +31,19 @@ export class McpServerService implements OnModuleInit {
   ) {}
   onModuleInit() {
     this.logger.log('MCP Server initialized');
+    // this.server = new McpServer({
+    //   name: 'MCPServer_custom',
+    //   version: '1.0.0',
+    // });
+
     this.server = new McpServer({
-      name: 'MCP Server',
+      name: 'MCPServer_default',
       version: '1.0.0',
     });
+
     this.prepareTool();
     this.prepareResoruce();
   }
-
-  // OnModuleInit() {
-  //   this.logger.log('MCP Server initialized');
-  //   //crear y configurar el servidor aquí
-  //   this.server = new McpServer({
-  //     name: 'MCP Server',
-  //     version: '1.0.0',
-  //   });
-  // }
 
   prepareTool() {
     this.server.registerTool(
@@ -58,6 +55,7 @@ export class McpServerService implements OnModuleInit {
         outputSchema: { result: z.number() },
       },
       async ({ a, b }) => {
+        console.log('MCP tool, Ejecutando suma con:', a, b);
         const output = { result: a + b };
         return {
           content: [{ type: 'text', text: JSON.stringify(output) }],
