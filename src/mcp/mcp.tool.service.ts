@@ -26,13 +26,27 @@ export class McpToolService {
 
   async findAll(data: any) {
     const { query, maxPrice } = data;
-    return await this._prismaService.equipo.findMany({
+
+    const normalizedQuery = query
+      ? query
+          .normalize('NFD') // Descomponer caracteres acentuados
+          .replace(/[\u0300-\u036f]/g, '') // Remover acentos
+          .toLowerCase()
+      : '';
+    console.log('Normalized Query:', normalizedQuery);
+
+    const resultDB = await this._prismaService.equipo.findMany({
       where: {
-        nombre: { contains: query || '' },
+        // nombre: { contains: query || '' },
         // categoria_id: { contains: category || '' },
+        nombre: {
+          contains: normalizedQuery || undefined, // Búsqueda de texto
+        },
         precio_dia: { lte: maxPrice || undefined },
       },
     });
+    console.log('Result DB:', resultDB);
+    return resultDB;
   }
 
   async findOne(args: z.infer<typeof this.getProductByIdSchema>) {

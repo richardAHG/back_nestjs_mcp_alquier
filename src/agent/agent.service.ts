@@ -5,7 +5,6 @@ import {
   run,
   setDefaultOpenAIKey,
   tool,
-  
 } from '@openai/agents';
 import z from 'zod';
 
@@ -24,10 +23,34 @@ export class AgentService {
 
     setDefaultOpenAIKey(process.env.OPENAI_API_KEY || '');
     const agent = new Agent({
-      name: 'Asistente Matematico',
+      name: 'Asistente de venta',
       instructions: `
-         Eres un asistente matemático que puede usar herramientas locales
-        como multiplicar números y también herramientas remotas del servidor MCP.
+        Eres un asistente profesional para consulta de equipos.
+
+        INSTRUCCIONES CRÍTICAS:
+        1. SIEMPRE usa la tool 'search_equipos' para buscar en la base de datos.
+        2. La BD tiene equipos con estados: activo, inactivo, mantenimiento.
+        3. Incluye TODOS los equipos encontrados, incluyendo los inactivos, salvo cuando la búsqueda debe ser limitada.
+        4. Para consultas como "más barato" o "más caro", devuelve SOLO un array con el equipo(s) solicitado(s).
+        5. La respuesta debe estar SIEMPRE en formato JSON, que debe tener esta estructura:
+
+        {
+          "success": true,
+          "data": {
+            "<nombre_atributo>": [ 
+              { "id": 1, "nombre": "...", "precio_dia": "...", "estado": "..." },
+              ...
+            ],
+            "<otro_atributo>": [ ... ]
+          },
+          "message": string,
+          "response_analisis_agente": string
+        }
+
+        6. Los nombres dentro de "data" pueden ser dinámicos y dependen de la consulta, pero siempre serán arrays para facilitar la iteración en frontend.
+        7. No agregues texto fuera del objeto JSON.
+        8. Nunca inventes datos.
+        9. Mantén la respuesta en español.
       `,
       model: process.env.OPENAI_API_MODEL,
       tools: this.prepareToolAgent(),
@@ -37,7 +60,9 @@ export class AgentService {
     const result = await run(agent, promptRequest);
     // console.log(result.finalOutput);
     // return result.finalOutput;
-    return result.finalOutput;
+    console.log('Final Output:', result.finalOutput);
+    const jsonResponse = JSON.parse(result.finalOutput);
+    return jsonResponse;
   }
 
   prepareToolAgent() {
